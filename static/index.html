@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 表情替换 - 在线测试</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .upload-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .upload-box {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .upload-box h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .drop-zone {
+            border: 3px dashed #ccc;
+            border-radius: 12px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #fafafa;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .drop-zone:hover,
+        .drop-zone.dragover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .drop-zone.dragover {
+            transform: scale(1.02);
+        }
+
+        .drop-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+        }
+
+        .drop-text {
+            color: #666;
+            font-size: 0.95rem;
+        }
+
+        .drop-hint {
+            color: #999;
+            font-size: 0.85rem;
+            margin-top: 5px;
+        }
+
+        .preview-container {
+            margin-top: 15px;
+            display: none;
+        }
+
+        .preview-container.active {
+            display: block;
+        }
+
+        .preview-image {
+            width: 100%;
+            max-height: 300px;
+            object-fit: contain;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .preview-info {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .clear-btn {
+            margin-top: 10px;
+            padding: 6px 12px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: background 0.3s;
+        }
+
+        .clear-btn:hover {
+            background: #ee5a5a;
+        }
+
+        .action-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .swap-btn {
+            padding: 15px 60px;
+            font-size: 1.2rem;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .swap-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.5);
+        }
+
+        .swap-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .result-section {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            display: none;
+        }
+
+        .result-section.active {
+            display: block;
+        }
+
+        .result-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .result-item {
+            text-align: center;
+        }
+
+        .result-item h4 {
+            color: #666;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .result-item img {
+            width: 100%;
+            max-height: 300px;
+            object-fit: contain;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .download-btn {
+            margin-top: 20px;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .mode-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            padding: 8px 20px;
+            border: 2px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .mode-btn:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .mode-btn.active {
+            background: white;
+            color: #667eea;
+            border-color: white;
+            font-weight: 600;
+        }
+
+        .progress-section {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            display: none;
+            margin-bottom: 30px;
+        }
+
+        .progress-section.active {
+            display: block;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .progress-title {
+            font-size: 1.1rem;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .progress-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .progress-status.pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .progress-status.processing {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .progress-info {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .task-id {
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            color: #999;
+            word-break: break-all;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+            border: 1px solid #fcc;
+        }
+
+        .error-message.active {
+            display: block;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-left: 10px;
+        }
+
+        .status-badge.mock {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-badge.real {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .aligned-images {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+
+        .aligned-images h4 {
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .upload-section {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .swap-btn {
+                padding: 12px 40px;
+                font-size: 1rem;
+            }
+
+            .result-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AI 表情替换</h1>
+            <p>上传两张人脸图片，将源图片的表情迁移到目标图片上</p>
+        </div>
+
+        <div class="upload-section">
+            <div class="upload-box">
+                <h3>🎯 目标图片</h3>
+                <div class="drop-zone" id="targetDropZone">
+                    <input type="file" id="targetInput" accept="image/*" style="display: none;">
+                    <div class="drop-icon">📸</div>
+                    <div class="drop-text">点击或拖拽上传目标图片</div>
+                    <div class="drop-hint">支持 JPG、PNG 格式</div>
+                </div>
+                <div class="preview-container" id="targetPreview">
+                    <img class="preview-image" id="targetPreviewImg" alt="目标图片预览">
+                    <div class="preview-info" id="targetInfo"></div>
+                    <button class="clear-btn" onclick="clearImage('target')">清除</button>
+                </div>
+            </div>
+
+            <div class="upload-box">
+                <h3>😊 源图片（表情来源）</h3>
+                <div class="drop-zone" id="sourceDropZone">
+                    <input type="file" id="sourceInput" accept="image/*" style="display: none;">
+                    <div class="drop-icon">😀</div>
+                    <div class="drop-text">点击或拖拽上传源图片</div>
+                    <div class="drop-hint">该图片的表情将被迁移</div>
+                </div>
+                <div class="preview-container" id="sourcePreview">
+                    <img class="preview-image" id="sourcePreviewImg" alt="源图片预览">
+                    <div class="preview-info" id="sourceInfo"></div>
+                    <button class="clear-btn" onclick="clearImage('source')">清除</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="action-section">
+            <div class="mode-toggle">
+                <button class="mode-btn active" id="syncModeBtn" onclick="setMode('sync')">同步模式</button>
+                <button class="mode-btn" id="asyncModeBtn" onclick="setMode('async')">异步模式</button>
+            </div>
+            <button class="swap-btn" id="swapBtn" onclick="swapExpression()" disabled>
+                🔄 开始表情替换
+            </button>
+        </div>
+
+        <div class="progress-section" id="progressSection">
+            <div class="progress-header">
+                <span class="progress-title">任务处理中...</span>
+                <span class="progress-status" id="progressStatus">pending</span>
+            </div>
+            <div class="progress-info" id="progressInfo">正在排队等待处理</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 10%"></div>
+            </div>
+            <div class="task-id" id="taskIdDisplay"></div>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="result-section" id="resultSection">
+            <h3>✨ 处理结果 <span class="status-badge" id="statusBadge"></span></h3>
+            <div class="result-grid">
+                <div class="result-item">
+                    <h4>原图</h4>
+                    <img id="originalResult" alt="原图">
+                </div>
+                <div class="result-item">
+                    <h4>结果图</h4>
+                    <img id="finalResult" alt="结果图">
+                </div>
+            </div>
+            <div class="aligned-images" id="alignedSection">
+                <h4>🔍 对齐预览</h4>
+                <div class="result-grid">
+                    <div class="result-item">
+                        <h4>目标对齐后</h4>
+                        <img id="targetAligned" alt="目标对齐后">
+                    </div>
+                    <div class="result-item">
+                        <h4>源对齐后</h4>
+                        <img id="sourceAligned" alt="源对齐后">
+                    </div>
+                </div>
+            </div>
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="download-btn" onclick="downloadResult()">⬇️ 下载结果图片</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let targetFile = null;
+        let sourceFile = null;
+        let resultDataUrl = null;
+        let currentMode = 'sync';
+        let pollInterval = null;
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('syncModeBtn').classList.toggle('active', mode === 'sync');
+            document.getElementById('asyncModeBtn').classList.toggle('active', mode === 'async');
+            hideError();
+            document.getElementById('progressSection').classList.remove('active');
+        }
+
+        function setupDropZone(type) {
+            const dropZone = document.getElementById(`${type}DropZone`);
+            const input = document.getElementById(`${type}Input`);
+
+            dropZone.addEventListener('click', () => input.click());
+
+            input.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleFile(type, e.target.files[0]);
+                }
+            });
+
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('dragover');
+            });
+
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('dragover');
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                
+                if (e.dataTransfer.files.length > 0) {
+                    const file = e.dataTransfer.files[0];
+                    if (file.type.startsWith('image/')) {
+                        handleFile(type, file);
+                    } else {
+                        showError('请上传图片文件');
+                    }
+                }
+            });
+        }
+
+        function handleFile(type, file) {
+            const reader = new FileReader();
+            
+            reader.onload = (e) => {
+                const preview = document.getElementById(`${type}Preview`);
+                const previewImg = document.getElementById(`${type}PreviewImg`);
+                const info = document.getElementById(`${type}Info`);
+                
+                previewImg.src = e.target.result;
+                preview.classList.add('active');
+                info.textContent = `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+                
+                if (type === 'target') {
+                    targetFile = file;
+                } else {
+                    sourceFile = file;
+                }
+                
+                updateSwapButton();
+            };
+            
+            reader.readAsDataURL(file);
+        }
+
+        function clearImage(type) {
+            const preview = document.getElementById(`${type}Preview`);
+            const input = document.getElementById(`${type}Input`);
+            
+            preview.classList.remove('active');
+            input.value = '';
+            
+            if (type === 'target') {
+                targetFile = null;
+            } else {
+                sourceFile = null;
+            }
+            
+            updateSwapButton();
+        }
+
+        function updateSwapButton() {
+            const btn = document.getElementById('swapBtn');
+            btn.disabled = !(targetFile && sourceFile);
+        }
+
+        function updateProgress(status, info, progress, taskId) {
+            const progressSection = document.getElementById('progressSection');
+            const progressStatus = document.getElementById('progressStatus');
+            const progressInfo = document.getElementById('progressInfo');
+            const progressFill = document.getElementById('progressFill');
+            const taskIdDisplay = document.getElementById('taskIdDisplay');
+            
+            progressSection.classList.add('active');
+            progressStatus.textContent = status;
+            progressStatus.className = `progress-status ${status}`;
+            progressInfo.textContent = info;
+            progressFill.style.width = `${progress}%`;
+            if (taskId) {
+                taskIdDisplay.textContent = `任务ID: ${taskId}`;
+            }
+        }
+
+        function stopPolling() {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+        }
+
+        async function pollTaskStatus(taskId) {
+            try {
+                const response = await fetch(`/task/${taskId}`);
+                const data = await response.json();
+                
+                if (!data.success && data.error_code) {
+                    stopPolling();
+                    showError(`[${data.error_code}] ${data.error}`);
+                    document.getElementById('progressSection').classList.remove('active');
+                    return { done: true, success: false };
+                }
+                
+                if (data.status === 'pending') {
+                    updateProgress('pending', '正在排队等待处理...', 15, taskId);
+                } else if (data.status === 'processing') {
+                    const elapsed = data.elapsed_time ? data.elapsed_time.toFixed(1) : '...';
+                    updateProgress('processing', `正在处理中，已耗时 ${elapsed} 秒...`, 50, taskId);
+                } else if (data.status === 'completed') {
+                    stopPolling();
+                    updateProgress('processing', '处理完成！', 100, taskId);
+                    
+                    resultDataUrl = data.result;
+                    
+                    document.getElementById('originalResult').src = document.getElementById('targetPreviewImg').src;
+                    document.getElementById('finalResult').src = data.result;
+                    
+                    const statusBadge = document.getElementById('statusBadge');
+                    if (data.mock_mode) {
+                        statusBadge.textContent = '模拟模式';
+                        statusBadge.className = 'status-badge mock';
+                    } else {
+                        statusBadge.textContent = '真实模型';
+                        statusBadge.className = 'status-badge real';
+                    }
+                    
+                    if (data.target_aligned && data.source_aligned) {
+                        document.getElementById('targetAligned').src = data.target_aligned;
+                        document.getElementById('sourceAligned').src = data.source_aligned;
+                        document.getElementById('alignedSection').style.display = 'block';
+                    } else {
+                        document.getElementById('alignedSection').style.display = 'none';
+                    }
+                    
+                    setTimeout(() => {
+                        document.getElementById('progressSection').classList.remove('active');
+                        document.getElementById('resultSection').classList.add('active');
+                        document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+                    }, 500);
+                    
+                    return { done: true, success: true };
+                } else if (data.status === 'failed') {
+                    stopPolling();
+                    const errorCode = data.error_code || 'UNKNOWN';
+                    const errorMsg = data.error || '处理失败';
+                    showError(`[${errorCode}] ${errorMsg}`);
+                    document.getElementById('progressSection').classList.remove('active');
+                    return { done: true, success: false };
+                }
+                
+                return { done: false };
+                
+            } catch (error) {
+                stopPolling();
+                showError('轮询失败，请刷新页面重试');
+                document.getElementById('progressSection').classList.remove('active');
+                return { done: true, success: false };
+            }
+        }
+
+        async function swapExpressionSync() {
+            const formData = new FormData();
+            formData.append('target_image', targetFile);
+            formData.append('source_image', sourceFile);
+
+            const response = await fetch('/swap-json', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!data.success) {
+                const errorCode = data.error_code || 'UNKNOWN';
+                const errorMsg = data.error || '处理失败';
+                throw new Error(`[${errorCode}] ${errorMsg}`);
+            }
+
+            resultDataUrl = data.result;
+
+            document.getElementById('originalResult').src = document.getElementById('targetPreviewImg').src;
+            document.getElementById('finalResult').src = data.result;
+
+            const statusBadge = document.getElementById('statusBadge');
+            if (data.mock_mode) {
+                statusBadge.textContent = '模拟模式';
+                statusBadge.className = 'status-badge mock';
+            } else {
+                statusBadge.textContent = '真实模型';
+                statusBadge.className = 'status-badge real';
+            }
+
+            if (data.target_aligned && data.source_aligned) {
+                document.getElementById('targetAligned').src = data.target_aligned;
+                document.getElementById('sourceAligned').src = data.source_aligned;
+                document.getElementById('alignedSection').style.display = 'block';
+            } else {
+                document.getElementById('alignedSection').style.display = 'none';
+            }
+
+            document.getElementById('resultSection').classList.add('active');
+            document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function swapExpressionAsync() {
+            const formData = new FormData();
+            formData.append('target_image', targetFile);
+            formData.append('source_image', sourceFile);
+
+            const response = await fetch('/swap-async', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!data.success) {
+                const errorCode = data.error_code || 'UNKNOWN';
+                const errorMsg = data.error || '提交失败';
+                throw new Error(`[${errorCode}] ${errorMsg}`);
+            }
+
+            const taskId = data.task_id;
+            updateProgress('pending', '任务已提交，正在排队...', 10, taskId);
+            
+            pollInterval = setInterval(() => {
+                pollTaskStatus(taskId);
+            }, 1000);
+            
+            pollTaskStatus(taskId);
+        }
+
+        async function swapExpression() {
+            if (!targetFile || !sourceFile) return;
+
+            const btn = document.getElementById('swapBtn');
+            const originalBtnText = btn.innerHTML;
+            btn.innerHTML = '<span class="loading"></span>处理中...';
+            btn.disabled = true;
+            
+            hideError();
+            document.getElementById('resultSection').classList.remove('active');
+            document.getElementById('progressSection').classList.remove('active');
+            stopPolling();
+
+            try {
+                if (currentMode === 'async') {
+                    await swapExpressionAsync();
+                } else {
+                    await swapExpressionSync();
+                }
+
+            } catch (error) {
+                showError(error.message || '网络请求失败，请重试');
+            } finally {
+                if (currentMode === 'sync') {
+                    btn.innerHTML = originalBtnText;
+                    updateSwapButton();
+                } else {
+                    btn.innerHTML = '🔄 提交新任务';
+                    btn.disabled = false;
+                }
+            }
+        }
+
+        function downloadResult() {
+            if (!resultDataUrl) return;
+            
+            const link = document.createElement('a');
+            link.href = resultDataUrl;
+            link.download = 'expression_swap_result.png';
+            link.click();
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('active');
+        }
+
+        function hideError() {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.classList.remove('active');
+        }
+
+        setupDropZone('target');
+        setupDropZone('source');
+    </script>
+</body>
+</html>
